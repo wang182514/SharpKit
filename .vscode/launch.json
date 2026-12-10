@@ -2,25 +2,14 @@
     "version": "0.2.0",
     "configurations": [
         {
-            // 使用 IntelliSense 找出 C# 调试存在哪些属性
-            // 将悬停用于现有属性的说明
-            // 有关详细信息，请访问 https://github.com/dotnet/vscode-csharp/blob/main/debugger-launchjson.md
-            "name": ".NET Core Launch (console)",
-            "type": "coreclr",
+            // C# Dev Kit 11 起改用 dotnet 调试类型（走 service broker），
+            // 老的 coreclr 类型会被 setContext("dotnet.debug.serviceBrokerAvailable", true) 隐藏，
+            // 沿用 coreclr 会报「配置的类型 coreclr 不受支持」。
+            // dotnet 类型只需要指向项目文件：构建、目标框架、启动参数都由 Dev Kit 从 csproj 解析。
+            "name": "SharpKit (Debug)",
+            "type": "dotnet",
             "request": "launch",
-            "preLaunchTask": "build",
-            // 如果已更改目标框架，请确保更新程序路径。
-            "program": "${workspaceFolder}/bin/Debug/net9.0/SharpKit.dll",
-            "args": [],
-            "cwd": "${workspaceFolder}",
-            // 有关“控制台”字段的详细信息，请参阅 https://aka.ms/VSCode-CS-LaunchJson-Console
-            "console": "internalConsole",
-            "stopAtEntry": false
-        },
-        {
-            "name": ".NET Core Attach",
-            "type": "coreclr",
-            "request": "attach"
+            "projectPath": "${workspaceFolder}/SharpKit.csproj"
         }
     ]
 }

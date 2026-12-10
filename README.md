@@ -63,7 +63,7 @@ code --install-extension ms-dotnettools.csharp
 dotnet run              # 终端方式
 ```
 
-或在 VS Code 里按 `F5`（调试），首次会先跑 `tasks.json` 里的 `build` 任务。
+或在 VS Code 里按 `F5`（调试）。C# Dev Kit 11 的调试器会自动构建项目，不需要 `tasks.json` 里的 `build` 任务参与。
 
 首次打开会自动 restore 并生成 `obj/`、`bin/`、`.vs/`，耗时几十秒属正常。
 
@@ -97,7 +97,7 @@ SharpKit/
 ├── chapter5/
 │   └── ref传引用.cs          class Ref — ref 参数 + 元组解构完成变量交换
 ├── .vscode/
-│   ├── launch.json          F5 调试配置（coreclr，指向 bin/Debug/net9.0/SharpKit.dll）
+│   ├── launch.json          F5 调试配置（type: dotnet，指向 SharpKit.csproj）
 │   └── tasks.json           build / publish / watch 任务
 └── .gitignore               只提交源码与配置，排除构建产物
 ```
@@ -134,7 +134,7 @@ git push        # 结束推上去
 三条硬性约定：
 
 1. **不要手工拷贝 `bin/`、`obj/`、`.vs/`**。`obj/project.assets.json` 里记录的是本机的 SDK 路径和 NuGet 包路径，拷到另一台机器会出现还原失败、`NETSDK1004` 等看不出原因的报错。让目标机器自己 restore。
-2. **不要在另一台机器上单独改 `.vscode/launch.json` 的 TFM 路径**，除非确实改了 `TargetFramework`——`net9.0` 是一致的，正常不用动。
+2. **不要手工改 `.vscode/launch.json` 里的调试类型**。它只写 `type: dotnet` + `projectPath`，不含任何绝对路径或 TFM，靠 Dev Kit 自己解析。改了反而两边不一致。
 3. **改完先 build 再 commit**，避免把编译不过的状态推上去。
 
 ---
@@ -171,9 +171,26 @@ git config --get core.autocrlf     # 应该都是 true
 rm -rf bin obj && dotnet restore
 ```
 
-**Q: F5 报 `program ... does not exist`**
+**Q: F5 报「配置的类型 coreclr 不受支持」**
 
-`launch.json` 里的 `bin/Debug/net9.0/SharpKit.dll` 与 `SharpKit.csproj` 的 `TargetFramework` 不一致，或还没 build 过。先 `dotnet build`，再确认两边 TFM 都是 `net9.0`。
+C# Dev Kit 11 换了调试器架构：C# 扩展里的 `coreclr` 类型带 `hiddenWhen: dotnet.debug.serviceBrokerAvailable` 条件，而 Dev Kit 一激活就会 `setContext("dotnet.debug.serviceBrokerAvailable", true)`，把 `coreclr` 隐藏，改由新的 `dotnet` 类型接管。所以老写法（`"type": "coreclr"` + `"program": ".../SharpKit.dll"`）会失效。
+
+正确写法（本仓库的 `launch.json` 已是这个）：
+
+```jsonc
+{
+    "name": "SharpKit (Debug)",
+    "type": "dotnet",
+    "request": "launch",
+    "projectPath": "${workspaceFolder}/SharpKit.csproj"
+}
+```
+
+`dotnet` 类型只接受 `projectPath`（和可选的 `launchConfigurationId`），不接受 `program` / `args` / `console`，构建与启动参数由 Dev Kit 从 csproj 和 `Properties/launchSettings.json` 里推导。反过来，如果某台机器没启用 Dev Kit（`serviceBrokerAvailable` 为 false），就要用回 `coreclr` + `program` 的老写法——这也是"两台机器扩展版本必须一致"的另一个原因。
+
+**Q: 点了弹窗里的「安装 coreclr 扩展」会怎样**
+
+别点。那个按钮会去 Marketplace 搜一个名为 coreclr 的扩展，与本项目无关；`coreclr` 一直是 C# 扩展内置贡献的调试器类型，不是独立扩展。
 
 **Q: 中文文件名显示成 `"chapter4/switch\345\205\263\351\224\256\345\255\227.cs"`**
 
