@@ -1,0 +1,185 @@
+# Demo — C# 学习练习项目
+
+按章节组织的 C# 练习代码集合，单一控制台入口（`Program.Main`），用于验证语法、位运算、逻辑门等小知识点。
+
+- 目标框架：`net9.0`（控制台应用，`ImplicitUsings` + `Nullable` 均开启）
+- 命名空间：`Demo2`
+- 当前入口：`Binary.Subtract` / `Binary.Multiply` / `Binary.Bit`（其余章节调用被注释）
+
+---
+
+## 1. 环境要求
+
+| 组件 | 要求 | 说明 |
+|---|---|---|
+| .NET SDK | **9.0.x** | 两台机器必须一致，用 `dotnet --version` 核对 |
+| VS Code | 1.106 及以上 | C# 扩展的 `engines` 要求 `^1.106.0` |
+| C# 扩展 `ms-dotnettools.csharp` | **11.x** | 稳定版当前为 11.10.7 |
+| C# Dev Kit `ms-dotnettools.csdevkit` | **11.x** | ⚠️ 必须与 C# 扩展同为 11 大版本，见第 6 节 |
+| .NET Install Tool | 自动安装 | 上面两个扩展的依赖，无需手动装 |
+
+一条命令核对扩展版本：
+
+```bash
+code --list-extensions --show-versions | grep dotnettools
+```
+
+正常情况下应输出三行，其中 `csharp` 与 `csdevkit` 的主版本号都必须是 `11`。
+
+---
+
+## 2. 首次在另一台机器跑通
+
+```bash
+# ① 克隆（地址换成你的远程仓库）
+git clone <仓库地址> D:\Project\Csharp\Demo
+cd D:\Project\Csharp\Demo
+
+# ② 用 VS Code 打开「文件夹」，不要只打开单个 .cs 文件
+code .
+```
+
+**③ 确认扩展**：在扩展面板里检查 C# 与 C# Dev Kit 都是 11.x（对照第 1 节命令）。缺 Dev Kit 就装：
+
+```bash
+code --install-extension ms-dotnettools.csdevkit
+code --install-extension ms-dotnettools.csharp
+```
+
+**④ 运行**，两种方式任选：
+
+```bash
+dotnet run              # 终端方式
+```
+
+或在 VS Code 里按 `F5`（调试），首次会先跑 `tasks.json` 里的 `build` 任务。
+
+首次打开会自动 restore 并生成 `obj/`、`bin/`、`.vs/`，耗时几十秒属正常。
+
+### 期望输出
+
+```text
+2
+System.Int32
+36
+十进制原值：-9，二进制表示：1111_1111_1111_1111_1111_1111_1111_0111
+```
+
+看到这四行就说明环境完全跑通了。
+
+> 构建时会报 2 个 `CS0219` 警告（`chapter4/元组.cs` 里 `person2`、`person3` 赋值未使用），这是练习代码本身的预期现象，不影响运行。
+
+---
+
+## 3. 目录结构
+
+```text
+Demo/
+├── Demo.csproj              项目定义：net9.0 / Exe / ImplicitUsings / Nullable
+├── Program.cs               入口 Main，注释行用来切换当前练习的章节
+├── Binary.cs                位运算实现 Add / Negate / Subtract / Multiply / Bit
+├── Logic.cs                 逻辑门：and or not xor xnor nor nand
+├── chapter4/
+│   ├── NullOperator.cs      class NullOperator — 条件运算符 ?:、空合并 ??、空条件访问 ?.
+│   ├── switch关键字.cs       class SwitchKeyword — switch 模式匹配 + when 守卫
+│   └── 元组.cs               class Tuple — 具名元组、元素名推断、元组解构
+├── chapter5/
+│   └── ref传引用.cs          class Ref — ref 参数 + 元组解构完成变量交换
+├── .vscode/
+│   ├── launch.json          F5 调试配置（coreclr，指向 bin/Debug/net9.0/Demo.dll）
+│   └── tasks.json           build / publish / watch 任务
+└── .gitignore               只提交源码与配置，排除构建产物
+```
+
+`bin/`、`obj/`、`.vs/` 均为本机生成物，**不进仓库**，克隆后自动重建。
+
+---
+
+## 4. 怎么加一个新练习
+
+1. 在对应章节目录新建 `.cs` 文件，放进对应的子命名空间（`Demo2.Chapter4` / `Demo2.Chapter5`），写 `public static class Xxx`，方法用 `public static void m()`。**整个项目只有一个 `Main`**（在 `Program.cs`），不要在别处再建 `Main`。
+2. 到 `Program.cs` 里把要跑的那一行取消注释，其余保持注释——同一时刻只留一个入口调用：
+   ```csharp
+   // Chapter4.NullOperator.m();
+   // Chapter4.Tuple.m();
+   // Chapter4.SwitchKeyword.m();
+   Chapter5.Ref.m();
+   ```
+   注意调用名是**类名**不是文件名：`switch关键字.cs` 里的类是 `SwitchKeyword`，`元组.cs` 里的是 `Tuple`。
+3. `dotnet run` 或 `F5` 验证。
+
+---
+
+## 5. 日常在两台机器之间同步
+
+```bash
+git pull        # 开始前先拉
+# ...改代码...
+git add -A
+git commit -m "说明这次改了什么"
+git push        # 结束推上去
+```
+
+三条硬性约定：
+
+1. **不要手工拷贝 `bin/`、`obj/`、`.vs/`**。`obj/project.assets.json` 里记录的是本机的 SDK 路径和 NuGet 包路径，拷到另一台机器会出现还原失败、`NETSDK1004` 等看不出原因的报错。让目标机器自己 restore。
+2. **不要在另一台机器上单独改 `.vscode/launch.json` 的 TFM 路径**，除非确实改了 `TargetFramework`——`net9.0` 是一致的，正常不用动。
+3. **改完先 build 再 commit**，避免把编译不过的状态推上去。
+
+---
+
+## 6. 常见问题
+
+**Q: 一打开就弹「需要 C# 开发工具包版本 11 或更高版本，请切换到预发行版本」**
+
+C# 扩展 11.x 在激活时会硬校验 `C# Dev Kit 主版本 >= 11`，而 Dev Kit 还停在 3.x。修法是把 Dev Kit 升到 11.x 稳定版（**不需要**用预发行版本）：
+
+```bash
+code --install-extension ms-dotnettools.csdevkit --force
+```
+
+装完按 `Ctrl+Shift+P` → `Developer: Reload Window`。若提示缺少 .NET 10 SDK，属 Dev Kit 11 的推荐项，`net9.0` 项目用 .NET 9 照常能跑，忽略即可。
+
+**Q: 打开项目后卡在 "Loading projects"，或没有任何代码提示**
+
+看输出面板里的 `C# Dev Kit` 和 `C# LSP Trace Logs` 两个通道。多数情况是扩展版本不配对（见上一条），或 `dotnet` 不在 PATH 里。
+
+**Q: 拉完代码，`git status` 显示每个 `.cs` 文件都被修改了，但内容看着一样**
+
+换行符差异。在两台机器上都确认一下：
+
+```bash
+git config --get core.autocrlf     # 应该都是 true
+```
+
+如果某台是 `false`，改成 `git config --global core.autocrlf true`，然后 `git checkout -- .` 让文件按新规则重新检出。
+
+**Q: `NETSDK1004: 找不到资产文件 project.assets.json` / 包还原失败**
+
+```bash
+rm -rf bin obj && dotnet restore
+```
+
+**Q: F5 报 `program ... does not exist`**
+
+`launch.json` 里的 `bin/Debug/net9.0/Demo.dll` 与 `Demo.csproj` 的 `TargetFramework` 不一致，或还没 build 过。先 `dotnet build`，再确认两边 TFM 都是 `net9.0`。
+
+**Q: 中文文件名显示成 `"chapter4/switch\345\205\263\351\224\256\345\255\227.cs"`**
+
+只是显示问题，不影响提交。设一下：
+
+```bash
+git config --global core.quotepath false
+```
+
+**Q: `dotnet --version` 两边不一样**
+
+本项目要求 .NET 9。若某台机器装的是 .NET 8，会报 `NETSDK1045：当前 .NET SDK 不支持面向 .NET 9.0`；装 .NET 9 SDK 即可（可与其它版本并存）。
+
+---
+
+## 7. 风格约定
+
+- 缩进 4 空格；大括号另起一行（Allman）
+- 文件编码 UTF-8（部分文件带 BOM，不影响编译）
+- 练习代码允许保留注释掉的旧实现和调试输出
