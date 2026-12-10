@@ -1,4 +1,4 @@
-namespace Demo2.Chapter5;
+namespace SharpKit.Chapter5;
 
 public class Ref{
     public static void m()

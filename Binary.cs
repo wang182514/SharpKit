@@ -1,4 +1,4 @@
-namespace Demo2
+namespace SharpKit
 {
     public static class Binary
     {
@@ -42,15 +42,15 @@ namespace Demo2
             }
             return result;
         }
-        //打印二进制字符串
-        public static void Bit(int a)
+        //打印二进制字符串,第二个参数用于表示是否含有下划线
+        public static void Bit(int a,bool hasUnderscore = true)
         {
             Console.Write($"十进制原值：{a}");
             Console.Write("，二进制表示：");
             for(int i = 31;i>=0;i--)
             {
                 Console.Write((a>>i&0b0000_0001) == 0b0000_0001 ? '1':'0');
-                if(i%4 == 0 && i != 0) Console.Write('_');
+                if(i%4 == 0 && i != 0 && hasUnderscore) Console.Write('_');
             }
             Console.WriteLine();
         }

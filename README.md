@@ -1,10 +1,21 @@
-# Demo — C# 学习练习项目
+# SharpKit
 
-按章节组织的 C# 练习代码集合，单一控制台入口（`Program.Main`），用于验证语法、位运算、逻辑门等小知识点。
+C# 学习与实验工具箱。名字来自 `#` 的读法 sharp + kit（工具箱）：既放跟书和教程练手写下的语法练习，也放随手刷到想法时的实现，以及后面要做的小工具原型。
 
 - 目标框架：`net9.0`（控制台应用，`ImplicitUsings` + `Nullable` 均开启）
-- 命名空间：`Demo2`
+- 命名空间：`SharpKit`
 - 当前入口：`Binary.Subtract` / `Binary.Multiply` / `Binary.Bit`（其余章节调用被注释）
+
+## 0. 这个仓库准备装什么
+
+| 方向 | 形态 | 状态 |
+|---|---|---|
+| C# 语法与知识点练习 | 就是当前这个控制台项目 | 进行中 |
+| Godot 里的 C# 脚本 | Godot 项目（`project.godot` 驱动，独立目录） | 待建 |
+| WPF / WinForms 小应用 | 各自独立 csproj（`UseWPF` / `UseWindowsForms`） | 待建 |
+| 射频测试上位机 + 工业通讯 | 独立 csproj，串口 / Modbus / TCP 等 | 待建 |
+
+这些方向的目标框架、依赖、调试方式都不一样，**不要挤进同一个 csproj**。等第二个项目落地时，把这里升级成 solution：根目录放 `SharpKit.sln`，现有控制台项目挪到 `src/Console/`，新项目各占 `src/<名字>/`。现在只有一个项目，先不折腾目录结构。
 
 ---
 
@@ -32,8 +43,8 @@ code --list-extensions --show-versions | grep dotnettools
 
 ```bash
 # ① 克隆（地址换成你的远程仓库）
-git clone <仓库地址> D:\Project\Csharp\Demo
-cd D:\Project\Csharp\Demo
+git clone <仓库地址> D:\Project\Csharp\SharpKit
+cd D:\Project\Csharp\SharpKit
 
 # ② 用 VS Code 打开「文件夹」，不要只打开单个 .cs 文件
 code .
@@ -74,8 +85,8 @@ System.Int32
 ## 3. 目录结构
 
 ```text
-Demo/
-├── Demo.csproj              项目定义：net9.0 / Exe / ImplicitUsings / Nullable
+SharpKit/
+├── SharpKit.csproj          项目定义：net9.0 / Exe / ImplicitUsings / Nullable
 ├── Program.cs               入口 Main，注释行用来切换当前练习的章节
 ├── Binary.cs                位运算实现 Add / Negate / Subtract / Multiply / Bit
 ├── Logic.cs                 逻辑门：and or not xor xnor nor nand
@@ -86,7 +97,7 @@ Demo/
 ├── chapter5/
 │   └── ref传引用.cs          class Ref — ref 参数 + 元组解构完成变量交换
 ├── .vscode/
-│   ├── launch.json          F5 调试配置（coreclr，指向 bin/Debug/net9.0/Demo.dll）
+│   ├── launch.json          F5 调试配置（coreclr，指向 bin/Debug/net9.0/SharpKit.dll）
 │   └── tasks.json           build / publish / watch 任务
 └── .gitignore               只提交源码与配置，排除构建产物
 ```
@@ -97,7 +108,7 @@ Demo/
 
 ## 4. 怎么加一个新练习
 
-1. 在对应章节目录新建 `.cs` 文件，放进对应的子命名空间（`Demo2.Chapter4` / `Demo2.Chapter5`），写 `public static class Xxx`，方法用 `public static void m()`。**整个项目只有一个 `Main`**（在 `Program.cs`），不要在别处再建 `Main`。
+1. 在对应章节目录新建 `.cs` 文件，放进对应的子命名空间（`SharpKit.Chapter4` / `SharpKit.Chapter5`），写 `public static class Xxx`，方法用 `public static void m()`。**整个项目只有一个 `Main`**（在 `Program.cs`），不要在别处再建 `Main`。
 2. 到 `Program.cs` 里把要跑的那一行取消注释，其余保持注释——同一时刻只留一个入口调用：
    ```csharp
    // Chapter4.NullOperator.m();
@@ -162,7 +173,7 @@ rm -rf bin obj && dotnet restore
 
 **Q: F5 报 `program ... does not exist`**
 
-`launch.json` 里的 `bin/Debug/net9.0/Demo.dll` 与 `Demo.csproj` 的 `TargetFramework` 不一致，或还没 build 过。先 `dotnet build`，再确认两边 TFM 都是 `net9.0`。
+`launch.json` 里的 `bin/Debug/net9.0/SharpKit.dll` 与 `SharpKit.csproj` 的 `TargetFramework` 不一致，或还没 build 过。先 `dotnet build`，再确认两边 TFM 都是 `net9.0`。
 
 **Q: 中文文件名显示成 `"chapter4/switch\345\205\263\351\224\256\345\255\227.cs"`**
 

@@ -1,4 +1,4 @@
-namespace Demo2.Chapter4
+namespace SharpKit.Chapter4
 {
     public class NullOperator
     {

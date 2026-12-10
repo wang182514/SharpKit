@@ -1,6 +1,6 @@
 ﻿using static System.Console;
-// using Demo2.Chapter4;
-namespace Demo2
+// using SharpKit.Chapter4;
+namespace SharpKit
 {
     class Program
     {

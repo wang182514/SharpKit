@@ -1,4 +1,4 @@
-namespace Demo2
+namespace SharpKit
 {
     public static class Logic
     {
