@@ -86,6 +86,7 @@ System.Int32
 
 ```text
 SharpKit/
+├── SharpKit.sln              解决方案文件：Dev Kit 11 靠它加载项目并把项目交给调试器
 ├── SharpKit.csproj          项目定义：net9.0 / Exe / ImplicitUsings / Nullable
 ├── Program.cs               入口 Main，注释行用来切换当前练习的章节
 ├── Binary.cs                位运算实现 Add / Negate / Subtract / Multiply / Bit
@@ -188,9 +189,25 @@ C# Dev Kit 11 换了调试器架构：C# 扩展里的 `coreclr` 类型带 `hidde
 
 `dotnet` 类型只接受 `projectPath`（和可选的 `launchConfigurationId`），不接受 `program` / `args` / `console`，构建与启动参数由 Dev Kit 从 csproj 和 `Properties/launchSettings.json` 里推导。反过来，如果某台机器没启用 Dev Kit（`serviceBrokerAvailable` 为 false），就要用回 `coreclr` + `program` 的老写法——这也是"两台机器扩展版本必须一致"的另一个原因。
 
-**Q: 点了弹窗里的「安装 coreclr 扩展」会怎样**
+**Q: F5 报「当前未加载任何 C# 项目」或「无法确定 SharpKit 要调试的程序。生成项目并重试」**
 
-别点。那个按钮会去 Marketplace 搜一个名为 coreclr 的扩展，与本项目无关；`coreclr` 一直是 C# 扩展内置贡献的调试器类型，不是独立扩展。
+C# Dev Kit 11 的调试器（`dotnet` 类型）不再直接读 `program` 路径，而是问 Dev Kit 的**项目系统**要可执行目标；项目系统里没有任何项目登记时，就报这两条错。判断依据：资源管理器底部的 **Solution Explorer** 是空的，或者 `.vs/` 目录没被创建。
+
+仓库里已经带了 `SharpKit.sln`，打开文件夹时 Dev Kit 会按它加载项目。
+
+若仍出现，按顺序试：
+
+1. `Ctrl+Shift+P` → `C#: Reload Projects`（有的版本叫 `.NET: Reload Project`）
+2. 资源管理器面板底部展开 **Solution Explorer**，确认里面有 `SharpKit` 项目；右键项目 → 生成
+3. 确认打开的是 `SharpKit` 文件夹本身，不是父目录 `D:\Project\Csharp`
+
+**Q: 为什么仓库里要放一个 .sln（只有一个项目时）**
+
+两个作用：一是让 Dev Kit 的项目系统有明确的加载入口（上面那条报错的根因）；二是你后续要加 Godot 外的 WPF/上位机项目时，直接 `dotnet sln add src/<项目>.csproj` 就能挂进来，不用重构目录。
+
+**Q: 弹窗里那个「安装 coreclr 扩展」按钮点不点**
+
+别点。它会去 Marketplace 搜一个叫 coreclr 的扩展，跟本项目无关；`coreclr` 一直是 C# 扩展内置贡献的调试器类型，不是独立扩展。同理，「生成项目并重试」是让你在 Dev Kit 里构建项目，不是装什么东西。
 
 **Q: 中文文件名显示成 `"chapter4/switch\345\205\263\351\224\256\345\255\227.cs"`**
 
