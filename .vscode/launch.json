@@ -2,23 +2,17 @@
     "version": "0.2.0",
     "configurations": [
         {
-            // 当前工具链：C# 扩展 2.160.4 + C# Dev Kit 3.40.215（均已 pin 住版本）。
-            // 这个组合用 coreclr 调试类型，直接指向编译好的 dll。
+            // 当前工具链：C# 扩展 11.x + C# Dev Kit 11.x（要求 .NET SDK 10.0.400+）。
+            // Dev Kit 11 会 setContext("dotnet.debug.serviceBrokerAvailable", true)，
+            // 把老的 coreclr 类型隐藏掉，改由 dotnet 类型接管。
             //
-            // 注意：若哪天两边一起升到 C# 扩展 11.x + Dev Kit 11.x，
-            // Dev Kit 会 setContext("dotnet.debug.serviceBrokerAvailable", true)
-            // 把 coreclr 隐藏掉，届时必须改成：
-            //   "type": "dotnet", "projectPath": "${workspaceFolder}/SharpKit.csproj"
-            // 两种写法的取舍见 README 第 6 节。
+            // dotnet 类型只接受 projectPath（不接受 program / args / console）：
+            // 构建、目标框架、启动参数全部由 Dev Kit 从 csproj 推导，
+            // 所以这里不含 TFM 或绝对路径，换机器、换 TFM 都不用改。
             "name": "SharpKit (Debug)",
-            "type": "coreclr",
+            "type": "dotnet",
             "request": "launch",
-            "preLaunchTask": "build",
-            "program": "${workspaceFolder}/bin/Debug/net9.0/SharpKit.dll",
-            "args": [],
-            "cwd": "${workspaceFolder}",
-            "console": "internalConsole",
-            "stopAtEntry": false
+            "projectPath": "${workspaceFolder}/SharpKit.csproj"
         }
     ]
 }
