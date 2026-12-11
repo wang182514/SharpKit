@@ -23,10 +23,10 @@ C# 学习与实验工具箱。名字来自 `#` 的读法 sharp + kit（工具箱
 
 | 组件 | 要求 | 说明 |
 |---|---|---|
-| .NET SDK | **10.0.400 或更高** | ⚠️ 硬要求，不是推荐项。Dev Kit 11 的工具链跑在 .NET 10 上，SDK 低于 10.0.400 会构建失败（见第 6 节 MSB4062）。两台机器必须一致，用 `dotnet --version` 核对 |
-| VS Code | 1.106 及以上 | C# 扩展的 `engines` 要求 `^1.106.0` |
-| C# 扩展 `ms-dotnettools.csharp` | **11.x** | 稳定版当前为 11.10.7 |
-| C# Dev Kit `ms-dotnettools.csdevkit` | **11.x** | ⚠️ 必须与 C# 扩展同为 11 大版本，见第 6 节 |
+| .NET SDK | **9.0.300 或更高** | 两台机器必须一致，用 `dotnet --version` 核对。**不要装成 .NET 10 后把扩展也升到 11.x**，那个组合另有 SDK 10.0.400+ 的硬要求，见第 6 节 |
+| VS Code | 1.106 及以上 | C# 扩展的 `engines` 要求 |
+| C# 扩展 `ms-dotnettools.csharp` | **2.160.4（已 pin）** | ⚠️ 必须锁版本，**不能让它自动升到 11.x** |
+| C# Dev Kit `ms-dotnettools.csdevkit` | **3.40.215（已 pin）** | ⚠️ 与 C# 扩展成对，两者都不能升到 11.x |
 | .NET Install Tool | 自动安装 | 上面两个扩展的依赖，无需手动装 |
 
 一条命令核对扩展版本：
@@ -35,7 +35,9 @@ C# 学习与实验工具箱。名字来自 `#` 的读法 sharp + kit（工具箱
 code --list-extensions --show-versions | grep dotnettools
 ```
 
-正常情况下应输出三行，其中 `csharp` 与 `csdevkit` 的主版本号都必须是 `11`。
+正常应输出 `ms-dotnettools.csharp@2.160.4` 与 `ms-dotnettools.csdevkit@3.40.215`。**主版本号出现 11 就是错的**，两台的版本必须完全一致。
+
+> 版本已 `pin`，扩展面板里不会再自动升级。如果看到「有更新」提示（比如升到 11.x），**不要点更新**——11.x 那条线要求 .NET SDK 10.0.400+，且调试配置写法完全不同（见第 6 节）。
 
 ---
 
@@ -50,12 +52,14 @@ cd D:\Project\Csharp\SharpKit
 code .
 ```
 
-**③ 确认扩展**：在扩展面板里检查 C# 与 C# Dev Kit 都是 11.x（对照第 1 节命令）。缺 Dev Kit 就装：
+**③ 确认扩展**：C# 与 C# Dev Kit 分别是 `2.160.4` / `3.40.215`（对照第 1 节命令）。缺或版本不对，按精确版本装：
 
 ```bash
-code --install-extension ms-dotnettools.csdevkit
-code --install-extension ms-dotnettools.csharp
+code --install-extension ms-dotnettools.csharp@2.160.4
+code --install-extension ms-dotnettools.csdevkit@3.40.215
 ```
+
+指定版本安装会自动 pin 住，之后不会被静默升级。
 
 **④ 运行**，两种方式任选：
 
@@ -63,7 +67,7 @@ code --install-extension ms-dotnettools.csharp
 dotnet run              # 终端方式
 ```
 
-或在 VS Code 里按 `F5`（调试）。C# Dev Kit 11 的调试器会自动构建项目，不需要 `tasks.json` 里的 `build` 任务参与。
+或在 VS Code 里按 `F5`（调试）。这套工具链的 `coreclr` 调试类型依赖 `tasks.json` 里的 `build` 前置任务，先构建再启动。
 
 首次打开会自动 restore 并生成 `obj/`、`bin/`、`.vs/`，耗时几十秒属正常。
 
@@ -98,7 +102,7 @@ SharpKit/
 ├── chapter5/
 │   └── ref传引用.cs          class Ref — ref 参数 + 元组解构完成变量交换
 ├── .vscode/
-│   ├── launch.json          F5 调试配置（type: dotnet，指向 SharpKit.csproj）
+│   ├── launch.json          F5 调试配置（type: coreclr，指向 bin/Debug/net9.0/SharpKit.dll）
 │   └── tasks.json           build / publish / watch 任务
 └── .gitignore               只提交源码与配置，排除构建产物
 ```
@@ -135,7 +139,7 @@ git push        # 结束推上去
 三条硬性约定：
 
 1. **不要手工拷贝 `bin/`、`obj/`、`.vs/`**。`obj/project.assets.json` 里记录的是本机的 SDK 路径和 NuGet 包路径，拷到另一台机器会出现还原失败、`NETSDK1004` 等看不出原因的报错。让目标机器自己 restore。
-2. **不要手工改 `.vscode/launch.json` 里的调试类型**。它只写 `type: dotnet` + `projectPath`，不含任何绝对路径或 TFM，靠 Dev Kit 自己解析。改了反而两边不一致。
+2. **不要手工改 `.vscode/launch.json` 里的调试类型**。它只写 `type: coreclr` + `${workspaceFolder}` 相对路径的 dll，靠 2.160.4 + 3.40.215 这套工具链解析；换成 `dotnet` 类型只在 Dev Kit 11 下有效。
 3. **改完先 build 再 commit**，避免把编译不过的状态推上去。
 
 ---
@@ -144,15 +148,18 @@ git push        # 结束推上去
 
 **Q: 一打开就弹「需要 C# 开发工具包版本 11 或更高版本，请切换到预发行版本」**
 
-C# 扩展 11.x 在激活时会硬校验 `C# Dev Kit 主版本 >= 11`，而 Dev Kit 还停在 3.x。修法是把 Dev Kit 升到 11.x 稳定版（**不需要**用预发行版本）：
+这是 **C# 扩展被升到 11.x 而 Dev Kit 还在 3.x** 时的硬校验报错（C# 11.x 激活时要求 `major(Dev Kit) >= 11`）。
+
+本项目走的是相反路线：**两边都锁在 2.x / 3.x 这条线上**，所以正常不应该出现这条报错。真出现了，说明某台机器的 C# 扩展被自动升到 11.x 了，按精确版本退回：
 
 ```bash
-code --install-extension ms-dotnettools.csdevkit --force
+code --install-extension ms-dotnettools.csharp@2.160.4 --force
+code --install-extension ms-dotnettools.csdevkit@3.40.215 --force
 ```
 
-装完按 `Ctrl+Shift+P` → `Developer: Reload Window`。
+装完 `Ctrl+Shift+P` → `Developer: Reload Window`。
 
-**紧接着必须装 .NET 10 SDK（10.0.400 及以上）**，否则会撞上下一条的 MSB4062。项目本身仍然 targeting `net9.0` 没关系——SDK 10 能编 `net9.0`。
+> 11.x 那条线也能用，但代价是必须装 .NET SDK `10.0.400+`（Dev Kit 11 的工作区工具链跑在 .NET 10 上），且 `launch.json` 要换成 `dotnet` 调试类型。两条线**不能混搭**，混搭就是之前踩过的连续三个报错的来源。
 
 **Q: 打开项目后卡在 "Loading projects"，或没有任何代码提示**
 
@@ -176,62 +183,58 @@ rm -rf bin obj && dotnet restore
 
 **Q: 构建报 `MSB4062` —— 未能从 `Microsoft.NET.ProjectData.Tasks.dll` 加载任务，`System.Runtime, Version=10.0.0.0` 找不到**
 
-Dev Kit 11 的工作区工具链（设计时构建 / ProjectData 缓存）是用 .NET 10 编译的，官方 changelog 写明要求 **.NET SDK `10.0.400+`**。更关键的是，它会把下面两个环境变量注入到 **VS Code 内置终端**：
+**这是 Dev Kit 11.x 的症状，3.40.215 不会出现。** 出现在这里说明扩展被升到 11.x 了：它的工作区工具链（设计时构建 / ProjectData 缓存）用 .NET 10 编译，并把下面两个环境变量注入 **VS Code 内置终端**：
 
 | 变量 | 值 |
 |---|---|
 | `CustomAfterMicrosoftCommonTargets` | `<扩展目录>/dist/msbuild/Microsoft.NET.ProjectData.targets` |
 | `CSDEVKIT_PROJECTDATA_TASKS_ASSEMBLY` | `<扩展目录>/dist/msbuild/Microsoft.NET.ProjectData.Tasks.dll` |
 
-于是你在内置终端敲 `dotnet run`，MSBuild 也会被强制导入这份 targets；而宿主是 SDK 9（只有 `System.Runtime 9.0`），装不了 10.0 的程序集 → MSB4062。
+于是内置终端里的 `dotnet run` 会被强制导入这份 targets，而宿主是 SDK 9（只有 `System.Runtime 9.0`），装不了 10.0 的程序集 → MSB4062。
 
-两种解法：
+二选一：
 
 ```bash
-# 解法一（根治，两台机器都要做）：装 .NET 10 SDK
+# 方案 A（本项目采用）：把扩展退回 2.160.4 + 3.40.215
+code --install-extension ms-dotnettools.csharp@2.160.4 --force
+code --install-extension ms-dotnettools.csdevkit@3.40.215 --force
+```
+
+```bash
+# 方案 B：坚持用 11.x，就得装 .NET 10 SDK（10.0.400+），并同步改 launch.json
 winget install Microsoft.DotNet.SDK.10
-# 或用命令面板里的 C# Doctor 安装 .NET SDK
 ```
 
-```powershell
-# 解法二（临时绕开）：不在内置终端里构建
-# 另开一个 Windows Terminal / PowerShell，cd 到项目目录再 dotnet run
-```
+临时绕开也行：不在内置终端构建，另开 Windows Terminal / 独立 PowerShell 跑 `dotnet run`（变量只注入内置终端）。
 
-装好 SDK 10 后 `dotnet --version` 变成 `10.x`，内置终端里的注入反而成了正常路径。项目仍 targeting `net9.0`，运行时还是 9.0.x，行为不变。
+**Q: F5 报「配置的类型 dotnet 不受支持」**
 
-**Q: F5 报「配置的类型 coreclr 不受支持」**
-
-C# Dev Kit 11 换了调试器架构：C# 扩展里的 `coreclr` 类型带 `hiddenWhen: dotnet.debug.serviceBrokerAvailable` 条件，而 Dev Kit 一激活就会 `setContext("dotnet.debug.serviceBrokerAvailable", true)`，把 `coreclr` 隐藏，改由新的 `dotnet` 类型接管。所以老写法（`"type": "coreclr"` + `"program": ".../SharpKit.dll"`）会失效。
-
-正确写法（本仓库的 `launch.json` 已是这个）：
+`dotnet` 这个调试类型**只有 Dev Kit 11.x 才有**。当前工具链是 2.160.4 + 3.40.215，只能用 `coreclr`——本仓库的 `launch.json` 就是这个：
 
 ```jsonc
 {
     "name": "SharpKit (Debug)",
-    "type": "dotnet",
+    "type": "coreclr",
     "request": "launch",
-    "projectPath": "${workspaceFolder}/SharpKit.csproj"
+    "preLaunchTask": "build",
+    "program": "${workspaceFolder}/bin/Debug/net9.0/SharpKit.dll"
 }
 ```
 
-`dotnet` 类型只接受 `projectPath`（和可选的 `launchConfigurationId`），不接受 `program` / `args` / `console`，构建与启动参数由 Dev Kit 从 csproj 和 `Properties/launchSettings.json` 里推导。反过来，如果某台机器没启用 Dev Kit（`serviceBrokerAvailable` 为 false），就要用回 `coreclr` + `program` 的老写法——这也是"两台机器扩展版本必须一致"的另一个原因。
+两种类型的对应关系：
 
-**Q: F5 报「当前未加载任何 C# 项目」或「无法确定 SharpKit 要调试的程序。生成项目并重试」**
+| 工具链 | 调试类型 | 关键字段 |
+|---|---|---|
+| C# 2.x + Dev Kit 3.x（当前） | `coreclr` | `program` → 编译好的 dll 路径 |
+| C# 11.x + Dev Kit 11.x | `dotnet` | `projectPath` → csproj，构建与启动参数由 Dev Kit 推导 |
 
-C# Dev Kit 11 的调试器（`dotnet` 类型）不再直接读 `program` 路径，而是问 Dev Kit 的**项目系统**要可执行目标；项目系统里没有任何项目登记时，就报这两条错。判断依据：资源管理器底部的 **Solution Explorer** 是空的，或者 `.vs/` 目录没被创建。
+`dotnet` 类型只接受 `projectPath`（和可选的 `launchConfigurationId`），不接受 `program` / `args` / `console`。**两边版本必须一致**，否则同一个 `launch.json` 在一台机器上必然失效。
 
-仓库里已经带了 `SharpKit.sln`，打开文件夹时 Dev Kit 会按它加载项目。
+**Q: F5 报「当前未加载任何 C# 项目」或「无法确定 SharpKit 要调试的程序」**
 
-若仍出现，按顺序试：
+这条同样属于 Dev Kit 11.x（`dotnet` 类型不读 `program`，改问项目系统要可执行目标，项目系统空着就报错）。3.x + `coreclr` 不会出现。
 
-1. `Ctrl+Shift+P` → `C#: Reload Projects`（有的版本叫 `.NET: Reload Project`）
-2. 资源管理器面板底部展开 **Solution Explorer**，确认里面有 `SharpKit` 项目；右键项目 → 生成
-3. 确认打开的是 `SharpKit` 文件夹本身，不是父目录 `D:\Project\Csharp`
-
-**Q: 为什么仓库里要放一个 .sln（只有一个项目时）**
-
-两个作用：一是让 Dev Kit 的项目系统有明确的加载入口（上面那条报错的根因）；二是你后续要加 Godot 外的 WPF/上位机项目时，直接 `dotnet sln add src/<项目>.csproj` 就能挂进来，不用重构目录。
+仓库里已经带了 `SharpKit.sln`，它不是为了绕这条错，而是给将来升级留路：升到 Dev Kit 11 时解决方案是必需的项目加载入口；现在用 3.x 打开也能正常识别。
 
 **Q: 弹窗里那个「安装 coreclr 扩展」按钮点不点**
 
@@ -247,7 +250,7 @@ git config --global core.quotepath false
 
 **Q: `dotnet --version` 两边不一样**
 
-两边都必须是 **`10.0.400` 或更高**。低于这个版本不只是版本不一致的问题，而是 Dev Kit 11 会直接构建失败（见上面 MSB4062 那条）。SDK 支持多版本并存，装 SDK 10 不会卸掉 9。
+两边都应是 **`9.0.300` 及以上**。低于要求会报 `NETSDK1045：当前 .NET SDK 不支持面向 .NET 9.0`，装 .NET 9 SDK 即可（可与其它版本并存）。注意别顺手把 .NET 10 + Dev Kit 11 那条线带进来，混搭会触发上面 MSB4062。
 
 ---
 
