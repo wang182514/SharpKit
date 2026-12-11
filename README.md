@@ -23,7 +23,7 @@ C# 学习与实验工具箱。名字来自 `#` 的读法 sharp + kit（工具箱
 
 | 组件 | 要求 | 说明 |
 |---|---|---|
-| .NET SDK | **9.0.x** | 两台机器必须一致，用 `dotnet --version` 核对 |
+| .NET SDK | **10.0.400 或更高** | ⚠️ 硬要求，不是推荐项。Dev Kit 11 的工具链跑在 .NET 10 上，SDK 低于 10.0.400 会构建失败（见第 6 节 MSB4062）。两台机器必须一致，用 `dotnet --version` 核对 |
 | VS Code | 1.106 及以上 | C# 扩展的 `engines` 要求 `^1.106.0` |
 | C# 扩展 `ms-dotnettools.csharp` | **11.x** | 稳定版当前为 11.10.7 |
 | C# Dev Kit `ms-dotnettools.csdevkit` | **11.x** | ⚠️ 必须与 C# 扩展同为 11 大版本，见第 6 节 |
@@ -150,7 +150,9 @@ C# 扩展 11.x 在激活时会硬校验 `C# Dev Kit 主版本 >= 11`，而 Dev K
 code --install-extension ms-dotnettools.csdevkit --force
 ```
 
-装完按 `Ctrl+Shift+P` → `Developer: Reload Window`。若提示缺少 .NET 10 SDK，属 Dev Kit 11 的推荐项，`net9.0` 项目用 .NET 9 照常能跑，忽略即可。
+装完按 `Ctrl+Shift+P` → `Developer: Reload Window`。
+
+**紧接着必须装 .NET 10 SDK（10.0.400 及以上）**，否则会撞上下一条的 MSB4062。项目本身仍然 targeting `net9.0` 没关系——SDK 10 能编 `net9.0`。
 
 **Q: 打开项目后卡在 "Loading projects"，或没有任何代码提示**
 
@@ -171,6 +173,32 @@ git config --get core.autocrlf     # 应该都是 true
 ```bash
 rm -rf bin obj && dotnet restore
 ```
+
+**Q: 构建报 `MSB4062` —— 未能从 `Microsoft.NET.ProjectData.Tasks.dll` 加载任务，`System.Runtime, Version=10.0.0.0` 找不到**
+
+Dev Kit 11 的工作区工具链（设计时构建 / ProjectData 缓存）是用 .NET 10 编译的，官方 changelog 写明要求 **.NET SDK `10.0.400+`**。更关键的是，它会把下面两个环境变量注入到 **VS Code 内置终端**：
+
+| 变量 | 值 |
+|---|---|
+| `CustomAfterMicrosoftCommonTargets` | `<扩展目录>/dist/msbuild/Microsoft.NET.ProjectData.targets` |
+| `CSDEVKIT_PROJECTDATA_TASKS_ASSEMBLY` | `<扩展目录>/dist/msbuild/Microsoft.NET.ProjectData.Tasks.dll` |
+
+于是你在内置终端敲 `dotnet run`，MSBuild 也会被强制导入这份 targets；而宿主是 SDK 9（只有 `System.Runtime 9.0`），装不了 10.0 的程序集 → MSB4062。
+
+两种解法：
+
+```bash
+# 解法一（根治，两台机器都要做）：装 .NET 10 SDK
+winget install Microsoft.DotNet.SDK.10
+# 或用命令面板里的 C# Doctor 安装 .NET SDK
+```
+
+```powershell
+# 解法二（临时绕开）：不在内置终端里构建
+# 另开一个 Windows Terminal / PowerShell，cd 到项目目录再 dotnet run
+```
+
+装好 SDK 10 后 `dotnet --version` 变成 `10.x`，内置终端里的注入反而成了正常路径。项目仍 targeting `net9.0`，运行时还是 9.0.x，行为不变。
 
 **Q: F5 报「配置的类型 coreclr 不受支持」**
 
@@ -219,7 +247,7 @@ git config --global core.quotepath false
 
 **Q: `dotnet --version` 两边不一样**
 
-本项目要求 .NET 9。若某台机器装的是 .NET 8，会报 `NETSDK1045：当前 .NET SDK 不支持面向 .NET 9.0`；装 .NET 9 SDK 即可（可与其它版本并存）。
+两边都必须是 **`10.0.400` 或更高**。低于这个版本不只是版本不一致的问题，而是 Dev Kit 11 会直接构建失败（见上面 MSB4062 那条）。SDK 支持多版本并存，装 SDK 10 不会卸掉 9。
 
 ---
 
