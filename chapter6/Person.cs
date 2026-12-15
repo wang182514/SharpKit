@@ -36,10 +36,35 @@ public class FieldProperty
     //表达体属性
     public bool IsAdult => Age >= 18;
 
+    private string? _province;
+    public string Province
+    {
+        get =>_province;
+        set => _province = value;
+    }
+    private string? _school;
+    public string? School
+    {
+        get => _school;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                Console.WriteLine("学校名称不能为空");
+            }
+            else
+            {
+                _school = value;
+            }
+        }
+    }
 
     public static void m()
     {
-        
+        //属性和方法调用不允许作为ref/out参数传递，字段可以
+        FieldProperty p = new FieldProperty();
+        FieldProperty p2 = new();
+        var p3 = new FieldProperty();
 
     }
 
