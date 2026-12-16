@@ -23,12 +23,14 @@ class Program
         // Binary.Bit(-9);
         var psw = new PSW8027("192.168.1.18",2268);
         psw.Connect();
+        psw.SetVoltage(15.01);
+        psw.SetOutput(true);
         
-        psw.Send(":OUTP 1",true);
         //延时3秒
-        System.Threading.Thread.Sleep(3000);
-        psw.Send(":OUTP 0",true);
+        Thread.Sleep(3000);
+        psw.Off();
         psw.Dispose();
+        
     }
 }
 
