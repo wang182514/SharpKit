@@ -21,15 +21,26 @@ class Program
         // WriteLine(Binary.Subtract(a,b).GetType());
         // WriteLine(Binary.Multiply(-9,-4));
         // Binary.Bit(-9);
-        var psw = new PSW8027("192.168.1.18",2268);
-        psw.Connect();
-        psw.SetVoltage(15.01);
-        psw.SetOutput(true);
-        
-        //延时3秒
-        Thread.Sleep(3000);
-        psw.Off();
-        psw.Dispose();
+
+        // var psw = new PSW8027("192.168.1.18",2268);
+        // psw.Connect();
+        // psw.SetVoltage(15.01);
+        // psw.SetOutput(true);
+        // Thread.Sleep(3000);
+        // psw.Off();
+        // psw.Dispose();
+
+        var vna = new SNA6142A("192.168.1.22");
+        vna.Connect();
+        vna.Send(":SYSTem:PRESet");
+        vna.SingleSweep();
+        vna.SingleSweep();
+        vna.SaveS2P(@"D:\data\ka.s2p");   // 机器读
+        vna.SaveCsv(@"D:\data\ka.csv");   // 人读，Excel 双击打开
+
+        vna.Disconnect();
+
+
         
     }
 }
