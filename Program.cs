@@ -32,8 +32,8 @@ class Program
 
         var vna = new SNA6142A("192.168.1.22");
         vna.Connect();
-        vna.Send(":SYSTem:PRESet");
-        vna.SingleSweep();
+        // vna.Send(":SYSTem:PRESet");
+        // vna.SingleSweep();
         vna.SingleSweep();
         vna.SaveS2P(@"D:\data\ka.s2p");   // 机器读
         vna.SaveCsv(@"D:\data\ka.csv");   // 人读，Excel 双击打开
