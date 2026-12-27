@@ -1,6 +1,6 @@
 namespace Demo.Chapter6;
 
-public class FieldProperty
+public class Person
 {
 
     //私有字段下划线开头 作用：保存原始数据
@@ -50,7 +50,8 @@ public class FieldProperty
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                Console.WriteLine("学校名称不能为空");
+                // Console.WriteLine("学校名称不能为空");
+                throw new ArgumentNullException("学校名称不能为空");
             }
             else
             {
@@ -59,12 +60,38 @@ public class FieldProperty
         }
     }
 
+    //构造函数
+    public Person()
+    {
+        _age = 18;
+        _name = "张三";
+        _province = "广东";
+        _school = "中山大学";
+        
+    }
+    //不同的构造函数，根据传入参数不同，初始化对象的方式也不同
+        public Person(int age, string name)
+    {
+        _age = age;
+        _name = name;
+        _province = "广东";
+        _school = "中山大学";
+    }
+    //构造函数链，调用另一个构造函数，避免重复代码
+    //通常采用的方式是：参数最少的构造函数调用参数最多的构造函数，然后为未知参数设定默认值
+    public Person(int age,string name,string province,string school) : this(age, name)
+    {
+        _province = province;
+        _school = school;
+    }
+
+
     public static void m()
     {
         //属性和方法调用不允许作为ref/out参数传递，字段可以
-        FieldProperty p = new FieldProperty();
-        FieldProperty p2 = new();
-        var p3 = new FieldProperty();
+        Person p = new Person();
+        Person p2 = new();
+        var p3 = new Person();
 
     }
 
