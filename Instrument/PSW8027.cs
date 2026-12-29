@@ -8,9 +8,9 @@ namespace SharpKit.Instrument;
 public  class PSW8027:IDisposable
 {
     // 仪器硬件硬参数（对外可查，外部不能乱改）
-    public double HardwareMaxVoltage { get; } = 84.0;
-    public double HardwareMaxCurrent { get; } = 28.0;
-    public double HardwareMaxPower { get; } = 720.0;
+    public static double HardwareMaxVoltage { get; } = 84.0;
+    public static double HardwareMaxCurrent { get; } = 28.0;
+    public static double HardwareMaxPower { get; } = 720.0;
 
     //仪器通信参数
     public string Ip{get;set;}
