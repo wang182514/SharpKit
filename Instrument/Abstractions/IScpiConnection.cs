@@ -9,8 +9,8 @@ public interface IScpiConnection:IDisposable
 {
     void Connect();
     void Disconnect();
-    public string WriteDelayMs{ get; set;}
-    public string ReadDelayMs{ get; set;}
+    public double WriteDelayMs{ get; set;}
+    public double ReadDelayMs{ get; set;}
     void Write(string cmd);
     string Read(string cmd);
     
