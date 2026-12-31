@@ -23,8 +23,8 @@ public  class PSW8027:IDisposable
     public double MaxVoltage{get;set;} = 24;
     public double MaxCurrent{get;set;} = 10;
 
-    private NetworkStream _stream;
-    private TcpClient _client;
+    private NetworkStream? _stream;
+    private TcpClient? _client;
 
     //构造函数
     public PSW8027(string ip,int port = 2268)
