@@ -5,7 +5,7 @@ namespace SharpKit;
 
 class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
 
         // Chapter4.NullOperator.m();
@@ -30,15 +30,23 @@ class Program
         // psw.Off();
         // psw.Dispose();
 
-        var vna = new SNA6142A("192.168.1.22");
-        vna.Connect();
+        // var vna = new SNA6142A("192.168.1.22");
+        // vna.Connect();
         // vna.Send(":SYSTem:PRESet");
         // vna.SingleSweep();
-        vna.SingleSweep();
-        vna.SaveS2P(@"D:\data\ka.s2p");   // 机器读
-        vna.SaveCsv(@"D:\data\ka.csv");   // 人读，Excel 双击打开
+        // vna.SingleSweep();
+        // vna.SaveS2P(@"D:\data\ka.s2p");   // 机器读
+        // vna.SaveCsv(@"D:\data\ka.csv");   // 人读，Excel 双击打开
+        // vna.Disconnect();
 
-        vna.Disconnect();
+        var psw = new TcpConnection("192.168.1.18",2268);
+        var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(3000));
+        await psw.ConnectAsync(cts.Token);
+
+        psw.Write("OUTP ON\n");
+        System.Threading.Thread.Sleep(3000);
+        psw.Write("OUTP 0\n");
+        
 
 
         

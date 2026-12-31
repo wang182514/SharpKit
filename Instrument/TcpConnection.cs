@@ -1,5 +1,6 @@
 using System;
 using System.Net.Sockets;
+using System.Text;
 
 namespace SharpKit.Instrument;
 
@@ -8,6 +9,7 @@ public class TcpConnection:IScpiConnection
     private string _ip = "192.168.1.1";
     private int _port = 2268;
     private readonly int _timeoutMs;
+    public bool IsConnected{get;set;}
 
     public string Ip
     {
@@ -40,28 +42,45 @@ public class TcpConnection:IScpiConnection
 
     public double WriteDelayMs{get;set;} = 10;
     public double ReadDelayMs{get;set;} = 10;
+
+    public TcpConnection(string ip,int port)
+    {
+        _ip = ip;
+        _port = port;
+    }
+
     //类实现接口方法时，默认不能用比它更严格的访问权限。
     public async Task ConnectAsync(CancellationToken token)
     {
         Disconnect();
 
-        _tcp = new TcpClient();
-        _tcp.SendTimeout = _timeoutMs;
-        _tcp.ReceiveTimeout = _timeoutMs;
-        _tcp.Connect(_ip,_port);
-        
-        
+        _tcp = new TcpClient
+        {
+            SendTimeout = _timeoutMs,
+            ReceiveTimeout = _timeoutMs
+        };
+
         // var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(3000));
         // 异步连接，UI 保持响应
         await _tcp.ConnectAsync(_ip, _port, token);
+        _stream = _tcp.GetStream();
+        if(_stream != null)
+            Console.WriteLine("666");
+        
     }
-    public void Disconnect()
+    public async Task Disconnect()
     {
         
     }
     
     public void Write(string cmd)
     {
+        // byte[] bytes = Encoding.ASCII.GetBytes(cmd);
+        // _stream.Write(bytes,0,bytes.Length);
+        if(!cmd.EndsWith('\n')) cmd+='\n';
+        byte[] sendBytes = Encoding.ASCII.GetBytes(cmd);
+        _stream.Write(sendBytes,0,sendBytes.Length);
+        Console.WriteLine($"发送指令：{cmd.Trim()}");
         
     }
 
@@ -76,9 +95,9 @@ public class TcpConnection:IScpiConnection
         return [];
     }
 
-    public void Dispose()
+    public async Task Dispose()
     {
-        
+        await Disconnect();
     } 
 
     private static (string Ip,int Port) ValidateIpPort(string ip, int port)
